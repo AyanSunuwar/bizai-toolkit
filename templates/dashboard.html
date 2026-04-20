@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard — BizAI Toolkit</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<!-- Mobile sidebar overlay -->
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+<div class="dash-layout">
+
+  <!-- ══════════════ SIDEBAR ══════════════ -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">Biz<span>AI</span> Toolkit</div>
+
+    <nav class="sidebar-nav">
+      <a href="#overview"    class="active" data-section="overview">
+        <span class="icon">📊</span> Overview
+      </a>
+      <a href="#content"     data-section="content">
+        <span class="icon">✍️</span> Content Generator
+      </a>
+      <a href="#bio"         data-section="bio">
+        <span class="icon">🪪</span> Bio Generator
+      </a>
+      <a href="#ideas"       data-section="ideas">
+        <span class="icon">💡</span> Business Ideas
+      </a>
+      <a href="#expenses"    data-section="expenses">
+        <span class="icon">💰</span> Cost Tracker
+      </a>
+      <a href="#tasks"       data-section="tasks">
+        <span class="icon">📋</span> Productivity
+      </a>
+    </nav>
+
+    <div class="sidebar-bottom">
+      <div class="user-pill">
+        <div class="user-avatar">{{ user.name[0].upper() }}</div>
+        <div class="user-info">
+          <div class="name">{{ user.name }}</div>
+          <div class="role">Business Owner</div>
+        </div>
+      </div>
+      <a href="{{ url_for('logout') }}" class="btn btn-ghost btn-sm w-full mt-2"
+         style="justify-content:center; display:flex;">
+        🚪 Log Out
+      </a>
+    </div>
+  </aside>
+
+  <!-- ══════════════ MAIN ══════════════ -->
+  <div class="dash-main">
+
+    <!-- Top bar -->
+    <div class="dash-topbar">
+      <div class="flex items-center gap-2">
+        <button class="hamburger" id="hamburger">☰</button>
+        <h1 id="topbarTitle">Overview</h1>
+      </div>
+      <div class="topbar-actions">
+        <button class="theme-toggle" id="themeToggle">🌙</button>
+      </div>
+    </div>
+
+    <!-- Flash messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-container">
+          {% for cat, msg in messages %}
+            <div class="flash flash-{{ cat }}">{{ msg }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <!-- ═══════════ CONTENT AREA ═══════════ -->
+    <div class="dash-content">
+
+      <!-- ── OVERVIEW SECTION ── -->
+      <section id="sec-overview">
+        <h2 style="font-size:1.5rem; margin-bottom:.25rem;">Good day, {{ user.name.split()[0] }}! 👋</h2>
+        <p class="text-muted mb-2">Here's a snapshot of your activity.</p>
+
+        <!-- Stat cards -->
+        <div class="stat-cards">
+          <div class="stat-card accent">
+            <div class="label">Total AI Uses</div>
+            <div class="value">{{ total_uses }}</div>
+            <div class="sub">Across all tools</div>
+          </div>
+          <div class="stat-card">
+            <div class="label">Total Expenses</div>
+            <div class="value">₹{{ "%.0f"|format(expense_sum) }}</div>
+            <div class="sub">Tracked so far</div>
+          </div>
+          <div class="stat-card">
+            <div class="label">Tasks Done</div>
+            <div class="value">{{ tasks_done }}/{{ tasks_total }}</div>
+            <div class="sub">Completed today</div>
+          </div>
+        </div>
+
+        <!-- Tool usage breakdown -->
+        <div class="tool-panel open" style="margin-top:0;">
+          <div class="tool-panel-header" style="cursor:default;">
+            <div class="icon">📈</div>
+            <h3>Tool Usage Breakdown</h3>
+          </div>
+          <div class="tool-panel-body" style="display:block;">
+            {% if tool_counts %}
+              <div style="display:flex; flex-wrap:wrap; gap:.75rem;">
+                {% for row in tool_counts %}
+                  <div style="background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:.75rem 1.1rem; display:flex; flex-direction:column; align-items:center; min-width:100px;">
+                    <span style="font-family:var(--font-head); font-size:1.5rem; font-weight:800; color:var(--accent);">{{ row.cnt }}</span>
+                    <span style="font-size:.8rem; color:var(--muted); text-transform:capitalize;">{{ row.tool }}</span>
+                  </div>
+                {% endfor %}
+              </div>
+            {% else %}
+              <p class="text-muted">No tool usage yet — try a tool below!</p>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- Quick links -->
+        <div style="display:flex; flex-wrap:wrap; gap:.75rem; margin-top:1rem;">
+          <button class="btn btn-outline btn-sm" onclick="goTo('content')">✍️ Generate Content</button>
+          <button class="btn btn-outline btn-sm" onclick="goTo('ideas')">💡 Get Ideas</button>
+          <button class="btn btn-outline btn-sm" onclick="goTo('expenses')">💰 Add Expense</button>
+          <button class="btn btn-outline btn-sm" onclick="goTo('tasks')">📋 Add Task</button>
+        </div>
+      </section>
+
+      <!-- ── CONTENT GENERATOR ── -->
+      <section id="sec-content" class="hidden">
+        <h2 style="font-size:1.4rem; margin-bottom:1.25rem;">✍️ AI Content Generator</h2>
+
+        <div class="tool-panel open">
+          <div class="tool-panel-header">
+            <div class="icon">✍️</div>
+            <h3>Social Media Post / Caption</h3>
+            <span class="panel-toggle">▾</span>
+          </div>
+          <div class="tool-panel-body">
+            <div class="tool-form">
+              <div class="row">
+                <div class="form-group">
+                  <label>Business Type</label>
+                  <input type="text" id="ct-btype" placeholder="e.g. bakery, gym, clothing store">
+                </div>
+                <div class="form-group">
+                  <label>Your Goal</label>
+                  <input type="text" id="ct-goal" placeholder="e.g. increase sales, get followers">
+                </div>
+              </div>
+              <div class="form-group">
+                <label>Tone</label>
+                <select id="ct-tone">
+                  <option value="professional">Professional</option>
+                  <option value="casual">Casual &amp; Friendly</option>
+                  <option value="energetic">Energetic &amp; Bold</option>
+                  <option value="friendly">Warm &amp; Personal</option>
+                </select>
+              </div>
+              <div style="display:flex; align-items:center; gap:1rem;">
+                <button class="btn btn-primary btn-sm" id="ct-btn" onclick="generateContent()">
+                  ⚡ Generate Post
+                </button>
+                <div class="spinner" id="ct-spinner"></div>
+              </div>
+            </div>
+            <div class="output-box" id="ct-output"></div>
+            <div class="copy-row hidden" id="ct-copy-row">
+              <button class="btn btn-ghost btn-sm" onclick="copyText('ct-output')">📋 Copy</button>
+              <button class="btn btn-outline btn-sm" onclick="generateContent()">🔄 Regenerate</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── BIO GENERATOR ── -->
+      <section id="sec-bio" class="hidden">
+        <h2 style="font-size:1.4rem; margin-bottom:1.25rem;">🪪 Business Bio Generator</h2>
+
+        <div class="tool-panel open">
+          <div class="tool-panel-header">
+            <div class="icon">🪪</div>
+            <h3>Professional Business Bio / About Section</h3>
+            <span class="panel-toggle">▾</span>
+          </div>
+          <div class="tool-panel-body">
+            <div class="tool-form">
+              <div class="row">
+                <div class="form-group">
+                  <label>Your Name</label>
+                  <input type="text" id="bio-name" placeholder="e.g. Priya Sharma">
+                </div>
+                <div class="form-group">
+                  <label>Business Name</label>
+                  <input type="text" id="bio-biz" placeholder="e.g. Priya's Boutique">
+                </div>
+              </div>
+              <div class="row">
+                <div class="form-group">
+                  <label>Specialty / Service</label>
+                  <input type="text" id="bio-spec" placeholder="e.g. handmade jewellery, digital marketing">
+                </div>
+                <div class="form-group">
+                  <label>Years in Business</label>
+                  <input type="number" id="bio-years" placeholder="5" min="0" max="100">
+                </div>
+              </div>
+              <div style="display:flex; align-items:center; gap:1rem;">
+                <button class="btn btn-primary btn-sm" id="bio-btn" onclick="generateBio()">
+                  ⚡ Generate Bio
+                </button>
+                <div class="spinner" id="bio-spinner"></div>
+              </div>
+            </div>
+            <div class="output-box" id="bio-output"></div>
+            <div class="copy-row hidden" id="bio-copy-row">
+              <button class="btn btn-ghost btn-sm" onclick="copyText('bio-output')">📋 Copy</button>
+              <button class="btn btn-outline btn-sm" onclick="generateBio()">🔄 Regenerate</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── BUSINESS IDEAS ── -->
+      <section id="sec-ideas" class="hidden">
+        <h2 style="font-size:1.4rem; margin-bottom:1.25rem;">💡 Business Idea Generator</h2>
+
+        <div class="tool-panel open">
+          <div class="tool-panel-header">
+            <div class="icon">💡</div>
+            <h3>Personalised Business Ideas</h3>
+            <span class="panel-toggle">▾</span>
+          </div>
+          <div class="tool-panel-body">
+            <div class="tool-form">
+              <div class="row">
+                <div class="form-group">
+                  <label>Industry / Interest</label>
+                  <select id="id-industry">
+                    <option value="retail">Retail &amp; E-commerce</option>
+                    <option value="food">Food &amp; Beverage</option>
+                    <option value="tech">Tech &amp; Digital</option>
+                    <option value="services">Services &amp; Consulting</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>Startup Budget</label>
+                  <select id="id-budget">
+                    <option value="low">Low (under ₹50,000)</option>
+                    <option value="medium">Medium (₹50k–₹2L)</option>
+                    <option value="high">High (₹2L+)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-group">
+                <label>Your Key Skills (optional)</label>
+                <input type="text" id="id-skills" placeholder="e.g. cooking, social media, coding">
+              </div>
+              <div style="display:flex; align-items:center; gap:1rem;">
+                <button class="btn btn-primary btn-sm" id="id-btn" onclick="generateIdeas()">
+                  💡 Generate Ideas
+                </button>
+                <div class="spinner" id="id-spinner"></div>
+              </div>
+            </div>
+            <div class="ideas-grid" id="ideas-grid"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── EXPENSE TRACKER ── -->
+      <section id="sec-expenses" class="hidden">
+        <h2 style="font-size:1.4rem; margin-bottom:1.25rem;">💰 Cost Tracker</h2>
+
+        <!-- Add expense form -->
+        <div class="tool-panel open" style="margin-bottom:1.25rem;">
+          <div class="tool-panel-header">
+            <div class="icon">➕</div>
+            <h3>Add New Expense</h3>
+            <span class="panel-toggle">▾</span>
+          </div>
+          <div class="tool-panel-body">
+            <div class="tool-form">
+              <div class="row">
+                <div class="form-group">
+                  <label>Description</label>
+                  <input type="text" id="exp-label" placeholder="e.g. Office rent, Packaging">
+                </div>
+                <div class="form-group">
+                  <label>Amount (₹)</label>
+                  <input type="number" id="exp-amount" placeholder="0.00" min="0" step="0.01">
+                </div>
+              </div>
+              <div class="form-group">
+                <label>Category</label>
+                <select id="exp-cat">
+                  <option>Operations</option>
+                  <option>Marketing</option>
+                  <option>Inventory</option>
+                  <option>Utilities</option>
+                  <option>Staff</option>
+                  <option>Technology</option>
+                  <option>Other</option>
+                </select>
+              </div>
+              <button class="btn btn-primary btn-sm" onclick="addExpense()">➕ Add Expense</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Expense table -->
+        <div class="tool-panel open">
+          <div class="tool-panel-header" style="cursor:default;">
+            <div class="icon">📋</div>
+            <h3>All Expenses</h3>
+          </div>
+          <div class="tool-panel-body" style="display:block; padding:0;">
+            <div class="expense-table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Description</th>
+                    <th>Category</th>
+                    <th>Amount</th>
+                    <th>Date</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="expense-tbody">
+                  <tr><td colspan="5" style="padding:1.5rem; color:var(--muted); text-align:center;">Loading…</td></tr>
+                </tbody>
+              </table>
+              <div class="expense-total" id="expense-total">
+                <span>Total</span><span id="total-val">₹0</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── PRODUCTIVITY TRACKER ── -->
+      <section id="sec-tasks" class="hidden">
+        <h2 style="font-size:1.4rem; margin-bottom:1.25rem;">📋 Productivity Tracker</h2>
+
+        <div class="tool-panel open">
+          <div class="tool-panel-header" style="cursor:default;">
+            <div class="icon">📋</div>
+            <h3>Today's Tasks</h3>
+          </div>
+          <div class="tool-panel-body" style="display:block;">
+
+            <!-- Progress bar -->
+            <div id="progress-label" style="font-size:.85rem; color:var(--muted); margin-bottom:.5rem;">0/0 tasks complete</div>
+            <div class="progress-bar-wrap">
+              <div class="progress-bar" id="progress-bar" style="width:0%;"></div>
+            </div>
+
+            <!-- Add task input -->
+            <div class="task-input-row">
+              <input type="text" id="task-input" placeholder="Add a new task…" class="form-group" style="background:var(--bg); border:1.5px solid var(--border); border-radius:var(--radius); padding:.65rem 1rem; color:var(--text); font-family:inherit; font-size:.95rem; outline:none;" onkeydown="if(event.key==='Enter') addTask()">
+              <button class="btn btn-primary btn-sm" onclick="addTask()">+ Add</button>
+            </div>
+
+            <!-- Task list -->
+            <div class="task-list" id="task-list">
+              <p class="text-muted" style="font-size:.9rem;">Loading tasks…</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div><!-- /.dash-content -->
+  </div><!-- /.dash-main -->
+</div><!-- /.dash-layout -->
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+</body>
+</html>
